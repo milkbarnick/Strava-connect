@@ -3,6 +3,7 @@ export default function Home() {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? '';
   const mcpUrl = `${appUrl}/api/mcp`;
   const hasApiKey = !!process.env.MCP_API_KEY;
+  const hasMaxHr = !!process.env.MAX_HEART_RATE;
 
   const codeStyle = {
     background: '#f4f4f4',
@@ -62,19 +63,27 @@ export default function Home() {
 
           <h2>Available Tools</h2>
           <ul style={{ paddingLeft: '20px' }}>
-            <li>
-              <strong>get_recent_runs</strong> — last N runs with pace, distance, heart rate
-            </li>
-            <li>
-              <strong>get_training_summary</strong> — 14-day training overview
-            </li>
-            <li>
-              <strong>get_run_splits</strong> — km-by-km splits for a specific run
-            </li>
-            <li>
-              <strong>get_athlete_stats</strong> — YTD and all-time stats
-            </li>
+            <li><strong>get_recent_runs</strong> — last N runs with pace, distance, HR</li>
+            <li><strong>get_training_summary</strong> — 14-day training overview</li>
+            <li><strong>get_run_splits</strong> — km-by-km splits for a specific run</li>
+            <li><strong>get_athlete_stats</strong> — YTD and all-time stats</li>
+            <li><strong>analyze_run_hr</strong> — HR zones, cardiac drift, effort rating, HR by km</li>
+            <li><strong>get_hr_trends</strong> — aerobic efficiency and HR trends across runs</li>
           </ul>
+
+          <h2>Optional: HR Zone Analysis</h2>
+          <p>
+            {hasMaxHr
+              ? '✅ MAX_HEART_RATE is set — zone analysis is enabled.'
+              : 'Set '}
+            {!hasMaxHr && (
+              <>
+                <code style={codeStyle}>MAX_HEART_RATE</code> in Vercel env vars (e.g. <code style={codeStyle}>185</code>)
+                {' '}to enable HR zone breakdown in <strong>analyze_run_hr</strong>. If you have a
+                Strava subscription, Strava’s own zones are used automatically without this setting.
+              </>
+            )}
+          </p>
 
           <h2>Re-connect</h2>
           <p>

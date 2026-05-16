@@ -28,6 +28,26 @@ export interface KmSplit {
   average_heartrate?: number;
 }
 
+export interface ActivityZone {
+  type: string;
+  distribution_buckets: Array<{ min: number; max: number; time: number }>;
+  score?: number;
+  custom_zones?: boolean;
+}
+
+export interface HrStreams {
+  heartrate?: { data: number[] };
+  time?: { data: number[] };
+}
+
+export interface ZoneSeconds {
+  Z1: number;
+  Z2: number;
+  Z3: number;
+  Z4: number;
+  Z5: number;
+}
+
 interface TokenCache {
   accessToken: string;
   expiresAt: number;
@@ -94,6 +114,44 @@ export function getAthlete(): Promise<{ id: number; firstname: string; lastname:
 
 export function getAthleteStats(athleteId: number): Promise<unknown> {
   return stravaGet(`/athletes/${athleteId}/stats`);
+}
+
+export async function getActivityZones(id: number): Promise<ActivityZone[] | null> {
+  try {
+    return (await stravaGet(`/activities/${id}/zones`)) as ActivityZone[];
+  } catch {
+    return null;
+  }
+}
+
+export async function getHrStream(id: number): Promise<HrStreams | null> {
+  try {
+    return (await stravaGet(
+      `/activities/${id}/streams?keys=heartrate,time&key_by_type=true`
+    )) as HrStreams;
+  } catch {
+    return null;
+  }
+}
+
+// Calculate seconds in each HR zone from raw stream data.
+// Zones are defined as % of max HR: Z1<60, Z2 60-70, Z3 70-80, Z4 80-90, Z5 90+
+export function hrZonesFromStream(
+  hrData: number[],
+  timeData: number[],
+  maxHr: number
+): ZoneSeconds {
+  const z: ZoneSeconds = { Z1: 0, Z2: 0, Z3: 0, Z4: 0, Z5: 0 };
+  for (let i = 1; i < timeData.length; i++) {
+    const dt = timeData[i] - timeData[i - 1];
+    const pct = (hrData[i] / maxHr) * 100;
+    if (pct < 60) z.Z1 += dt;
+    else if (pct < 70) z.Z2 += dt;
+    else if (pct < 80) z.Z3 += dt;
+    else if (pct < 90) z.Z4 += dt;
+    else z.Z5 += dt;
+  }
+  return z;
 }
 
 export function pace(metersPerSecond: number): string {
